@@ -1,6 +1,6 @@
-# 🌱 Shelby Forge
+# 🌱 Shelby Layer
 
-> A demo product for Shelby storage with a clearer game loop: auth/session with a signMessage-ready scaffold, data flow through a local API, and uploads that trigger XP, quests, activity, leaderboard, and history updates.
+> A gamified storage experience built on Shelby and Aptos — connect your wallet, upload files, earn XP, complete daily quests, unlock badges, and climb the leaderboard. Every upload drives the loop forward.
 
 [![Built on Shelby](https://img.shields.io/badge/Built%20on-Shelby-ff6a00?style=flat-square)](https://shelby.xyz)
 [![Aptos](https://img.shields.io/badge/Chain-Aptos-4f8aff?style=flat-square)](https://aptoslabs.com)
@@ -9,89 +9,80 @@
 
 ---
 
-## What is Shelby Forge?
+## What is Shelby Layer?
 
-Shelby Forge is a product demo prototype. Users connect a wallet session, receive a nonce/sign-in message, create a local session, upload files to the Shelby prototype, and have the entire dashboard sync back through the API.
+Shelby Layer turns file storage into a daily ritual. Instead of a passive dashboard, every action you take — uploading a file, maintaining a streak, completing a quest — feeds back into your XP, badges, leaderboard position, and garden. The result is a storage product that feels alive.
 
-This version makes no claims to being production-ready. The direction it takes:
-
-- More genuine auth than the old mock
-- A data loop where everything connects
-- Code with clean enough abstraction to swap in a real Petra/Aptos adapter later
-- Still demo-safe if a real wallet or dependency is unavailable
+The current version is a fully functional prototype with a real auth/session flow, a local API-backed data loop, and a polished UI ready for further integration with Aptos wallet adapters and the Shelby SDK.
 
 ---
 
-## What's currently included
+## Core features
 
-### 1) Wallet auth / session flow
+### Wallet auth & session flow
+- Wallet adapter abstraction that auto-detects Petra and Aptos-compatible browser wallets
+- Full sign-in challenge flow: nonce request → message sign → session creation → session restore
+- Auth phases surfaced clearly in the UI: requesting nonce, awaiting signature, creating session, connected
+- `wallet-signature` mode when the wallet supports `signMessage`; graceful `demo` fallback otherwise
+- Sessions cached locally and verified via API — no blind localStorage trust
 
-- Wallet adapter abstraction in `lib/wallet-auth.ts`
-- Auto-detects browser wallets like Petra / Aptos-compatible if present
-- Clear sign-in challenge flow via:
-  - `POST /api/auth/nonce`
-  - `POST /api/auth/session`
-  - `GET /api/auth/session?sessionToken=...`
-  - `DELETE /api/auth/session`
-- `WalletProvider` now exposes cleaner phases:
-  - requesting nonce
-  - awaiting signature / demo proof
-  - creating session
-  - connected
-- Session is cached locally and restored via API check, rather than being dumped into localStorage and trusted blindly
-- If the wallet supports `signMessage`, the flow runs in `wallet-signature` mode
-- If not, the app falls back to `demo` mode — but still runs through nonce/challenge/session logic, so the sign-in experience is more coherent than the old mock connect
+### Game loop
+Every upload triggers a full recalculation across:
+- **XP** — earned per upload based on file size
+- **Streak** — consecutive daily upload tracking with 7-day history
+- **Level** — calculated from total XP with a progress bar
+- **Daily quests** — First Upload, Image Keeper, Streak Keeper, Power Stasher
+- **Badges** — 8 collectible achievements unlocked from live stats
+- **Leaderboard** — local weekly ranking updated after every upload
+- **Garden** — visual garden that grows with each file uploaded
+- **Activity feed** — real-time log of uploads, quest completions, badge unlocks, and rank changes
 
-> Note: On-chain / server-side signature verification is not yet implemented. The abstraction layer has a clear place to plug in a real Petra/Aptos adapter later.
-
-### 2) Game / data flow
-
-- `GET /api/dashboard` builds the dashboard payload from the local JSON store
-- `POST /api/uploads` writes upload metadata and recalculates the full dashboard loop
-- Each upload triggers updates to:
-  - upload history
-  - streak history
-  - weekly XP / weekly uploads
-  - daily quest progress
-  - badge unlocks
-  - recent activity
-  - local leaderboard position
-  - garden highlights
-- The dashboard no longer relies primarily on static mocks; mocks now serve only as base/fallback for empty states
-- `lib/game-engine.ts` centralizes dashboard calculation logic instead of scattering it across routes
-
-### 3) UI / product feel
-
-- The upload zone displays auth mode, auth phase, nonce challenge, and session state
-- Weekly campaign progress pulls from the data loop instead of hardcoded text
-- Leaderboard reads from the local dashboard payload
-- Garden highlights read from the local dashboard payload
-- Activity feed reflects uploads, quest completions, badge unlocks, and social rank updates
-- Stat cards and upload history sync with new data after each upload
+### UI highlights
+- Active nav state with highlight and mobile bottom navigation bar
+- Streak card with level progress bar and per-day file counts
+- Quest board with color-coded progress bars and daily XP summary
+- Leaderboard with gold/silver/bronze rank badges and your-position callout
+- Badge showcase with collection progress bar and unlock dates
+- Garden canvas with plant hover effects, today badge, and rarity highlights
+- Activity feed with type-specific icons and XP pills
+- Upload history with file type tags and total XP summary
+- Stat cards with hover scale and accent color system
 
 ---
 
-## Architecture overview
+## Architecture
 
 ### Frontend
 - Next.js 14 App Router
-- Zustand store for holding UI state after dashboard sync
-- `WalletProvider` for auth/session lifecycle
+- Zustand store for UI state with localStorage persistence
+- `WalletProvider` managing the full auth/session lifecycle
+- Component-driven layout with `AppShell`, `SectionCard`, and modular feature components
 
-### Internal backend
-- Next.js route handlers
-- Local JSON storage under the `data/` directory
-- `lib/game-engine.ts` for computing stats, quests, badges, leaderboard, and activity
+### Backend
+- Next.js route handlers for all API endpoints
+- Local JSON file store under `data/`
+- `lib/game-engine.ts` — central engine for XP, streak, quest, badge, leaderboard, and activity calculations
 
 ### Data files
 - `data/uploads.json`
-- `data/activity.json`
 - `data/sessions.json`
+- `data/activity.json`
 - `data/nonces.json`
+
+### API routes
+
+| Method | Route | Purpose |
+|--------|-------|---------|
+| `POST` | `/api/auth/nonce` | Issue a sign-in challenge nonce |
+| `POST` | `/api/auth/session` | Create a session from signed challenge |
+| `GET` | `/api/auth/session` | Restore an existing session |
+| `DELETE` | `/api/auth/session` | Destroy a session |
+| `GET` | `/api/dashboard` | Fetch full dashboard payload |
+| `POST` | `/api/uploads` | Record uploads and recalculate game state |
 
 ---
 
-## 🚀 Running locally
+## Getting started
 
 ### Install dependencies
 
@@ -99,15 +90,15 @@ This version makes no claims to being production-ready. The direction it takes:
 npm install
 ```
 
-### Start dev server
+### Run locally
 
 ```bash
 npm run dev
 ```
 
-Open `http://localhost:3000`
+Open [http://localhost:3000](http://localhost:3000)
 
-### Type check / build
+### Type check & build
 
 ```bash
 npm run type-check
@@ -116,61 +107,71 @@ npm run build
 
 ---
 
-## Key files added or modified
+## Project structure
 
 ```
-app/api/auth/nonce/route.ts
-app/api/auth/session/route.ts
-app/api/dashboard/route.ts
-app/api/uploads/route.ts
-app/page.tsx
-components/modules/AppShell.tsx
-components/modules/GardenPreview.tsx
-components/modules/LeaderboardPreview.tsx
-components/modules/UploadZone.tsx
-components/providers/WalletProvider.tsx
-lib/api.ts
-lib/default-dashboard.ts
-lib/game-engine.ts
-lib/wallet-auth.ts
-store/useGameStore.ts
-types/index.ts
-README.md
+app/                    # Next.js App Router pages and API routes
+  api/auth/             # Nonce, session create/restore/delete
+  api/dashboard/        # Dashboard payload endpoint
+  api/uploads/          # Upload record + game loop recalculation
+  garden/               # Garden page
+  quests/               # Quests page
+  wars/                 # Storage Wars leaderboard page
+  profile/              # User profile page
+components/
+  modules/              # AppShell, StreakCard, QuestBoard, LeaderboardPreview,
+                        # GardenPreview, BadgeShowcase, RecentActivity,
+                        # UploadZone, UploadHistory, StatCard, SectionCard
+  providers/            # WalletProvider (auth/session lifecycle)
+lib/
+  game-engine.ts        # Central XP, streak, quest, badge, leaderboard logic
+  wallet-auth.ts        # Wallet adapter abstraction
+  badges.ts             # Badge definitions and unlock conditions
+  quests.ts             # Daily quest definitions
+  api.ts                # Client-side API helpers
+  shelby.ts             # Shelby upload abstraction and XP calculator
+  mock-data.ts          # Seed data and leaderboard fallback
+  default-dashboard.ts  # Empty state defaults
+store/
+  useGameStore.ts       # Zustand store with persistence
+types/
+  index.ts              # All shared TypeScript types
+data/                   # Local JSON persistence
 ```
 
 ---
 
-## Current state of auth / data / game flow
+## Current state
 
-### Auth
-- Nonce + sign-in message + local session restore are all in place
-- Wallet-signature-ready path works if the browser wallet supports `signMessage`
-- Demo-safe fallback path if a real wallet is unavailable
-- No real signature verification yet; no cookie auth or production session hardening
+### What's working
+- Full auth flow with nonce/challenge/session lifecycle
+- `wallet-signature` path ready for real Petra/Aptos adapter
+- Demo-safe fallback for wallets that don't support `signMessage`
+- Upload → XP → streak → quest → badge → leaderboard → activity loop fully connected
+- Dashboard recalculated from real data store on every upload
+- Persistent local state via Zustand + localStorage
 
-### Data
-- Uploads, sessions, and activity go through real API routes within the app
-- Persisted locally via JSON files
-- Dashboard is recalculated from the data store rather than being mock-only
-- No real database, no production Shelby blob writes, no proper realtime multi-user backend yet
-
-### Game flow
-- Uploads directly affect streak, XP, quests, badges, activity, leaderboard, and history
-- Garden highlights and weekly goals reflect this loop
-- No real multiplayer, no season system, no persistent quest claim state per user profile, and no complete cross-user realtime leaderboard yet
+### Known limitations
+- Signature verification is scaffolded but not enforced server-side
+- No production database — all data lives in local JSON files
+- No Shelby SDK production write path yet
+- Leaderboard is local — no real cross-user backend
+- No season system or persistent quest claim state per user profile
 
 ---
 
-## Planned next steps
+## Roadmap
 
-- Integrate the real Aptos wallet adapter and verify `signMessage` properly
-- Move sessions to httpOnly cookies or a proper backend session store
-- Replace JSON storage with SQLite / Postgres / Supabase
-- Build a real per-user leaderboard instead of the current local/mock fallback
-- Plug in the real Shelby SDK for the upload/write path once integration is stable
+- [ ] Plug in real Aptos wallet adapter and verify `signMessage` server-side
+- [ ] Migrate to httpOnly cookie sessions or a proper session store
+- [ ] Replace JSON files with SQLite / Postgres / Supabase
+- [ ] Connect Shelby SDK for production blob writes
+- [ ] Real cross-user leaderboard with persistent profiles
+- [ ] Season system with timed campaigns and quest resets
+- [ ] XP multipliers and combo bonuses for power uploaders
 
 ---
 
-## 📄 License
+## License
 
 MIT
